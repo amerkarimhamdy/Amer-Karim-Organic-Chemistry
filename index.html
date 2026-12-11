@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amer Karim — Organic Chemistry</title>
+<style>
+:root{--ink:#13212c;--muted:#5b7085;--line:#d8e1e8;--bg:#f5f8fa;--accent:#0b6f9c;--warn:#a3231b}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+header{background:var(--ink);color:#fff;padding:18px 20px}
+header h1{margin:0;font-size:1.25rem}
+header p{margin:4px 0 0;color:#b9cddc;font-size:.9rem}
+main{max-width:920px;margin:0 auto;padding:18px}
+section{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:1.05rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{display:block;font-weight:600;font-size:.88rem;margin-bottom:4px}
+input,select{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fbfdfe;direction:ltr;text-align:left}
+.hint{color:var(--muted);font-size:.82rem;margin:6px 0 0}
+button{font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 18px;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:8px}
+th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right}
+td.num{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left}
+.big{font-size:1.35rem;font-weight:700;direction:ltr;text-align:center}
+.err{color:var(--warn);font-weight:600}
+footer{color:var(--muted);font-size:.82rem;text-align:center;padding:8px 0 24px}
+</style>
+<header>
+  <h1>Amer Karim — Organic Chemistry</h1>
+  <p>السلاسل المتجانسة: الألكانات والألكينات والألكاينات والكحولات، صيغها وكتلها وعدد متشاكلاتها واحتراقها</p>
+</header>
+<main>
+<section>
+  <h2>1) الجدول العام</h2>
+  <div id="table"></div>
+</section>
+
+<section>
+  <h2>2) عضو من السلسلة</h2>
+  <div class="grid">
+    <div><label for="s">السلسلة</label><select id="s"></select></div>
+    <div><label for="n">عدد ذرات الكربون n</label><input id="n" value="4"></div>
+  </div>
+  <p class="hint">الصيغة العامة، والصيغة الجزيئية، والكتلة المولية، والأكسجين اللازم للاحتراق.</p>
+  <p style="margin-top:12px"><button onclick="runMember()">احسب</button></p>
+  <div id="mout"></div>
+</section>
+
+<section>
+  <h2>3) عدد المتشاكلات في الألكانات</h2>
+  <div class="grid">
+    <div><label for="iso">عدد ذرات الكربون</label><input id="iso" value="5"></div>
+  </div>
+  <p class="hint">الجدول بيغطي من 1 إلى 8 ذرات كربون، وبيقول بصراحة لو الرقم بره الجدول.</p>
+  <p style="margin-top:12px"><button onclick="runIsomers()">احسب</button></p>
+  <div id="iout"></div>
+</section>
+
+<section>
+  <h2>4) كتلة مولية أو احتراق لصيغة</h2>
+  <div class="grid">
+    <div><label for="f">الصيغة (مثال C2H5OH)</label><input id="f" value="C2H5OH"></div>
+  </div>
+  <p style="margin-top:12px"><button onclick="runFormula()">احسب</button></p>
+  <div id="fout"></div>
+</section>
+<footer>Amer Karim · الكيمياء العضوية · C 12، H 1، O 16</footer>
+</main>
+<script src="lib.js"></script>
+<script>
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })['' + c]; }); }
+function row(t, v) { return '<tr><th>' + t + '</th><td class="num">' + v + '</td></tr>'; }
+function show(id, rows) { document.getElementById(id).innerHTML = '<table>' + rows.join('') + '</table>'; }
+function fail(id, e) { document.getElementById(id).innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+function num(x) { return Number(x).toLocaleString('en-US', { maximumFractionDigits: 4 }); }
+function v(id) { return document.getElementById(id).value; }
+
+function fill() {
+  var sel = document.getElementById('s');
+  Organic.list().forEach(function (s) {
+    var o = document.createElement('option');
+    o.value = s.key; o.textContent = s.nameAr + ' (' + s.general + ')';
+    sel.appendChild(o);
+  });
+  sel.value = 'alkane';
+}
+
+function runMember() {
+  try {
+    var s = Organic.series(v('s'));
+    var f = Organic.formula(v('s'), v('n'));
+    var c = Organic.combustion(f);
+    show('mout', [
+      row('الصيغة الجزيئية', f),
+      row('الصيغة العامة', s.general),
+      row('الكتلة المولية', num(Organic.molarMass(f)) + ' g/mol'),
+      row('الأكسجين اللازم (mol)', num(c.oxygenMoles)),
+      row('CO2 الناتج (mol)', num(c.co2Moles)),
+      row('H2O الناتج (mol)', num(c.waterMoles)),
+      row('العضو اللي بعده', Organic.nextMember(v('s'), v('n')))
+    ]);
+    document.getElementById('mout').innerHTML += '<p class="big">' + esc(f) + '</p>';
+  } catch (e) { fail('mout', e); }
+}
+
+function runIsomers() {
+  try {
+    show('iout', [row('عدد المتشاكلات', Organic.alkaneIsomers(v('iso')))]);
+  } catch (e) { fail('iout', e); }
+}
+
+function runFormula() {
+  try {
+    var c = Organic.combustion(v('f'));
+    show('fout', [
+      row('الكتلة المولية', num(Organic.molarMass(v('f'))) + ' g/mol'),
+      row('الأكسجين اللازم (mol)', num(c.oxygenMoles)),
+      row('ثاني أكسيد الكربون (mol)', num(c.co2Moles)),
+      row('الماء (mol)', num(c.waterMoles))
+    ]);
+  } catch (e) { fail('fout', e); }
+}
+
+function drawTable() {
+  document.getElementById('table').innerHTML = '<table><tr><th>السلسلة</th><th>الصيغة العامة</th><th>مثال</th><th>مشبعة؟</th></tr>' +
+    Organic.list().map(function (s) {
+      return '<tr><td>' + esc(s.nameAr) + '</td><td class="num">' + esc(s.general) + '</td><td class="num">' + esc(s.example) + '</td><td>' + (s.saturated ? 'أيوه' : 'لأ') + '</td></tr>';
+    }).join('') + '</table>';
+}
+
+fill();
+drawTable();
+runMember();
+</script>
+</html>
